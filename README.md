@@ -5,7 +5,7 @@
 技术栈：Python 3.13 + pytest + Playwright（Chromium）+ PyYAML + Allure + loguru，被测站点用 Flask 起在本地。
 
 被测站点是仓库里的一个 Flask 应用（`mock_site/app.py`），带登录页和相机配置页，
-元素结构与 `page_objects/` 里的定位器一一对应。克隆仓库、装好浏览器内核就能跑，当前 14 条用例。
+元素结构与 `page_objects/` 里的定位器一一对应。用例通过 Playwright 操作本机站点，当前 16 条。
 
 ## 环境要求
 

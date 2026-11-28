@@ -180,3 +180,36 @@ class TestCameraWeb:
         assert DATA["second"]["resolution"] in preview, "回显分辨率应切换为 720P"
         assert f"{DATA['second']['fps']}fps" in preview, "回显帧率应为 15fps"
         assert DATA["high"]["resolution"] not in preview, "上一次保存的 4K 不应残留在回显里"
+
+    @allure.story("水印位置 top→bottom 连续切换")
+    def test_camera_watermark_position_switch(self, page):
+        cam = CameraConfigPage(page)
+        cam.enter_camera_page()
+
+        cam.toggle_watermark()
+        cam.select_watermark_position(DATA["position"]["top"])
+        cam.save_config()
+        first = cam.current_preview()
+        assert DATA["position"]["top_text"] in first, "第一次保存应回显顶部"
+        assert DATA["position"]["bottom_text"] not in first, "此时不应回显底部"
+
+        cam.select_watermark_position(DATA["position"]["bottom"])
+        cam.save_config()
+        second = cam.current_preview()
+        assert DATA["position"]["bottom_text"] in second, "第二次保存应回显底部"
+        assert DATA["position"]["top_text"] not in second, "切换后不应残留顶部文案"
+
+    @allure.story("分辨率切换不影响帧率回显")
+    def test_camera_resolution_switch_keeps_fps(self, page):
+        cam = CameraConfigPage(page)
+        cam.enter_camera_page()
+
+        cam.set_camera_param(DATA["low"]["resolution"], DATA["low"]["fps"])
+        cam.save_config()
+
+        cam.set_resolution(DATA["high"]["resolution"])
+        cam.save_config()
+
+        preview = cam.current_preview()
+        assert DATA["high"]["resolution"] in preview, "分辨率应切换为 4K"
+        assert f"{DATA['low']['fps']}fps" in preview, "只改分辨率时帧率应保持上一次的 15fps"

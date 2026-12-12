@@ -5,7 +5,7 @@
 技术栈：Python 3.13 + pytest + Playwright（Chromium）+ PyYAML + Allure + loguru，被测站点用 Flask 起在本地。
 
 被测站点是仓库里的一个 Flask 应用（`mock_site/app.py`），带登录页和相机配置页，
-元素结构与 `page_objects/` 里的定位器一一对应。用例通过 Playwright 操作本机站点，当前 16 条。
+元素结构与 `page_objects/` 里的定位器一一对应。用例通过 Playwright 操作本机站点，当前 18 条。
 
 ## 环境要求
 
@@ -50,7 +50,7 @@ playwright install chromium
 | `page_objects/login_page.py` | 登录页，`login()` 完成表单提交 |
 | `page_objects/camera_page.py` | 相机配置页：分辨率、帧率、水印开关、水印位置、保存、读提示与回显 |
 | `testcases/conftest.py` | `site_ready`（站点复位）、`engine`（浏览器）、`page`（已登录页面）、`anon_page`（未登录页面） |
-| `testcases/test_camera.py` | 16 条用例，按 story 拆分，全部带断言 |
+| `testcases/test_camera.py` | 18 条用例，按 story 拆分，全部带断言 |
 | `mock_site/app.py` | 被测站点：登录 + 相机配置页 + `/health` + `/__admin/reset` |
 | `data/test_data.yaml` | 用例参数：默认/高/低三档分辨率与帧率、越界帧率、水印位置文案 |
 | `run.py` | 起站点、跑用例、生成报告的入口 |
@@ -75,7 +75,7 @@ pytest testcases/test_camera.py -k position
 正常输出结尾：
 
 ```
-============================= 16 passed in 33.24s ============================
+============================= 18 passed in 31.30s ============================
 ```
 
 站点也可以直接在浏览器里点，用来对照用例行为：<http://127.0.0.1:9100/login>，账号 `testuser / 123456`。
@@ -156,6 +156,7 @@ camera:
     top_text: "顶部"
     bottom: "bottom"
     bottom_text: "底部"
+  watermark_default: { position: "bottom", position_text: "底部" }
 ```
 
 改参数只需要改这里，用例代码不动。`top` / `bottom` 是 `<option value>`，用来操作下拉；
@@ -181,6 +182,8 @@ camera:
 | 14 | 连续两次保存 | 回显以最后一次为准，旧的 4K 不残留 |
 | 15 | 水印位置 top→bottom 连续切换 | 两次保存分别回显顶部、底部，切换后不残留旧位置文案 |
 | 16 | 分辨率切换不影响帧率回显 | 720P/15fps 保存后只改分辨率，回显 4K 仍为 15fps |
+| 17 | 水印位置默认值 | 未开启水印时下拉禁用且默认「底部」，开启后直接保存回显底部 |
+| 18 | 保存后的改动未提交 | 4K/60fps/顶部保存后再改帧率与位置，回显仍是上次保存值 |
 
 ## 新增一条用例
 

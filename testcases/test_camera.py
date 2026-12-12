@@ -213,3 +213,42 @@ class TestCameraWeb:
         preview = cam.current_preview()
         assert DATA["high"]["resolution"] in preview, "分辨率应切换为 4K"
         assert f"{DATA['low']['fps']}fps" in preview, "只改分辨率时帧率应保持上一次的 15fps"
+
+    @allure.story("水印位置默认值")
+    def test_camera_watermark_position_default(self, page):
+        """首次进入配置页水印关闭、位置下拉禁用，默认选项为底部；开启后直接保存回显底部"""
+        cam = CameraConfigPage(page)
+        cam.enter_camera_page()
+
+        assert cam.is_position_disabled(), "未开启水印时位置下拉应为禁用"
+        assert (
+            cam.page.locator(cam.watermark_position).input_value()
+            == DATA["watermark_default"]["position"]
+        ), "水印位置默认值应为底部"
+
+        cam.toggle_watermark()
+        cam.save_config()
+
+        preview = cam.current_preview()
+        assert "水印开启" in preview, "开启水印后回显应为开启"
+        assert DATA["watermark_default"]["position_text"] in preview, "未改动位置直接保存应回显底部"
+
+    @allure.story("保存后的改动未提交不回写回显")
+    def test_camera_unsaved_change_keeps_saved_preview(self, page):
+        """先保存 4K / 60fps / 水印顶部，再改帧率与位置但不点保存，回显仍是上次保存的配置"""
+        cam = CameraConfigPage(page)
+        cam.enter_camera_page()
+
+        cam.set_camera_param(DATA["high"]["resolution"], DATA["high"]["fps"])
+        cam.toggle_watermark()
+        cam.select_watermark_position(DATA["position"]["top"])
+        cam.save_config()
+
+        cam.set_fps(DATA["default"]["fps"])
+        cam.select_watermark_position(DATA["position"]["bottom"])
+
+        preview = cam.current_preview()
+        assert DATA["high"]["resolution"] in preview, "回显分辨率应保持 4K"
+        assert f"{DATA['high']['fps']}fps" in preview, "未保存的帧率改动不应回显"
+        assert DATA["position"]["top_text"] in preview, "未保存的位置改动不应回显"
+        assert DATA["position"]["bottom_text"] not in preview, "回显不应出现未保存的底部文案"

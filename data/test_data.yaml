@@ -22,3 +22,6 @@ camera:
     top_text: "顶部"
     bottom: "bottom"
     bottom_text: "底部"
+  watermark_default:
+    position: "bottom"
+    position_text: "底部"

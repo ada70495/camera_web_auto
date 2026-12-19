@@ -14,6 +14,10 @@ camera:
   over_limit_fps: 61
   under_limit_fps: 14
   upper_limit_fps: 60
+  # 非正帧率：0 与负数都落在 15-60 之外
+  non_positive_fps: [0, -5]
+  # 三档分辨率，按下拉框顺序遍历
+  resolution_options: ["720P", "1080P", "4K"]
   second:
     resolution: "720P"
     fps: 15

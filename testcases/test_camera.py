@@ -89,6 +89,34 @@ class TestCameraWeb:
         preview = cam.current_preview()
         assert f"{DATA['under_limit_fps']}fps" not in preview, "非法帧率不应写入回显"
 
+    @allure.story("帧率 0 与负数被拦截")
+    def test_camera_fps_non_positive(self, page):
+        """0 与 -5 都不在 15-60 之间：提示帧率范围，回显仍是保存过的 30fps"""
+        cam = CameraConfigPage(page)
+        cam.enter_camera_page()
+
+        for fps in DATA["non_positive_fps"]:
+            cam.set_fps(fps)
+            cam.save_config()
+
+            assert "15-60" in cam.tip_text(), f"{fps}fps 应提示帧率范围"
+            preview = cam.current_preview()
+            assert preview.split(" / ")[1] == f"{DATA['default']['fps']}fps", "回显帧率保持 30fps"
+
+    @allure.story("三档分辨率遍历")
+    def test_camera_resolution_traverse(self, page):
+        """720P → 1080P → 4K 逐档切换并保存，回显分辨率跟随当前档，帧率保持 30fps"""
+        cam = CameraConfigPage(page)
+        cam.enter_camera_page()
+
+        for resolution in DATA["resolution_options"]:
+            cam.set_resolution(resolution)
+            cam.save_config()
+            preview = cam.current_preview()
+
+            assert preview.split(" / ")[0] == resolution, f"回显分辨率应为 {resolution}"
+            assert f"{DATA['default']['fps']}fps" in preview, "只改分辨率时帧率保持 30fps"
+
     @allure.story("帧率为空时的提示")
     def test_camera_fps_empty(self, page):
         cam = CameraConfigPage(page)

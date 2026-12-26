@@ -163,6 +163,36 @@ class TestCameraWeb:
         assert "水印关闭" in preview, "关闭水印后回显应为关闭"
         assert DATA["position"]["top_text"] not in preview, "关闭水印后不应残留位置文案"
 
+    @allure.story("开启水印后帧率仍受校验")
+    def test_camera_watermark_fps_still_checked(self, page):
+        """水印开启只放开位置下拉，帧率校验不因此放宽：61fps 仍提示 15-60，回显保持水印关闭"""
+        cam = CameraConfigPage(page)
+        cam.enter_camera_page()
+
+        cam.toggle_watermark()
+        cam.select_watermark_position(DATA["position"]["top"])
+        cam.set_fps(DATA["over_limit_fps"])
+        cam.save_config()
+
+        assert "15-60" in cam.tip_text(), "开启水印后非法帧率仍应提示帧率范围"
+        preview = cam.current_preview()
+        assert f"{DATA['over_limit_fps']}fps" not in preview, "非法帧率不应写入回显"
+        assert "水印关闭" in preview, "保存被拦截时水印不应生效"
+
+    @allure.story("保存提示下次进入复位")
+    def test_camera_tip_hidden_on_reenter(self, page):
+        """保存成功后提示条可见，重新进入页面时提示条回到未显示的初始状态"""
+        cam = CameraConfigPage(page)
+        cam.enter_camera_page()
+
+        cam.set_camera_param(DATA["default"]["resolution"], DATA["default"]["fps"])
+        cam.save_config()
+        assert cam.is_tip_visible(), "保存后提示条应可见"
+        assert "配置保存成功" in cam.tip_text()
+
+        cam.reload_page()
+        assert not cam.is_tip_visible(), "重新进入页面时提示条应复位为隐藏"
+
     @allure.story("未保存的配置不生效")
     def test_camera_unsaved_change(self, page):
         cam = CameraConfigPage(page)

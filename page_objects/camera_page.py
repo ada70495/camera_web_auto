@@ -44,6 +44,10 @@ class CameraConfigPage(BasePage):
     def tip_text(self) -> str:
         return self.get_text(self.tip)
 
+    def is_tip_visible(self) -> bool:
+        """提示条当前是否可见"""
+        return self.page.locator(self.tip).is_visible()
+
     def current_preview(self) -> str:
         return self.get_text(self.preview_text)
 

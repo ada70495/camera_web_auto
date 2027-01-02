@@ -5,7 +5,7 @@
 技术栈：Python 3.13 + pytest + Playwright（Chromium）+ PyYAML + Allure + loguru，被测站点用 Flask 起在本地。
 
 被测站点是仓库里的一个 Flask 应用（`mock_site/app.py`），带登录页和相机配置页，
-元素结构与 `page_objects/` 里的定位器一一对应。用例通过 Playwright 操作本机站点，当前 22 条。
+元素结构与 `page_objects/` 里的定位器一一对应。用例通过 Playwright 操作本机站点，当前 24 条。
 
 ## 环境要求
 
@@ -50,9 +50,9 @@ playwright install chromium
 | `page_objects/login_page.py` | 登录页，`login()` 完成表单提交 |
 | `page_objects/camera_page.py` | 相机配置页：分辨率、帧率、水印开关、水印位置、保存、读提示与回显 |
 | `testcases/conftest.py` | `site_ready`（站点复位）、`engine`（浏览器）、`page`（已登录页面）、`anon_page`（未登录页面） |
-| `testcases/test_camera.py` | 22 条用例，按 story 拆分，全部带断言 |
+| `testcases/test_camera.py` | 24 条用例，按 story 拆分，全部带断言 |
 | `mock_site/app.py` | 被测站点：登录 + 相机配置页 + `/health` + `/__admin/reset` |
-| `data/test_data.yaml` | 用例参数：默认/高/低三档分辨率与帧率、越界与非正帧率、水印位置文案 |
+| `data/test_data.yaml` | 用例参数：默认/高/低三档分辨率与帧率、越界与非正帧率、分辨率帧率组合、水印位置文案与非法值 |
 | `run.py` | 起站点、跑用例、生成报告的入口 |
 
 分层原则：元素定位只出现在 `page_objects/`，`testcases/` 里不出现 XPath。
@@ -75,7 +75,7 @@ pytest testcases/test_camera.py -k position
 正常输出结尾：
 
 ```
-============================= 22 passed in 44.01s ============================
+============================= 24 passed in 47.61s ============================
 ```
 
 站点也可以直接在浏览器里点，用来对照用例行为：<http://127.0.0.1:9100/login>，账号 `testuser / 123456`。
@@ -154,11 +154,17 @@ camera:
   upper_limit_fps: 60
   non_positive_fps: [0, -5]          # 0 与负数都在 15-60 之外
   resolution_options: ["720P", "1080P", "4K"]
+  resolution_fps_matrix:            # 分辨率与帧率组合，逐组保存后比对回显
+    - { resolution: "720P", fps: 15 }
+    - { resolution: "1080P", fps: 30 }
+    - { resolution: "4K", fps: 60 }
+    - { resolution: "720P", fps: 60 }
   position:
     top: "top"
     top_text: "顶部"
     bottom: "bottom"
     bottom_text: "底部"
+  invalid_position: "left"          # 下拉里不存在的档位，用来校验非法入参
   watermark_default: { position: "bottom", position_text: "底部" }
 ```
 
@@ -191,6 +197,8 @@ camera:
 | 20 | 保存后的改动未提交 | 4K/60fps/顶部保存后再改帧率与位置，回显仍是上次保存值 |
 | 21 | 开启水印后帧率仍受校验 | 开位置下拉后填 61fps，仍提示 15-60，回显保持水印关闭 |
 | 22 | 保存提示下次进入复位 | 保存后提示条可见，重新加载页面后回到隐藏 |
+| 23 | 分辨率与帧率组合保存 | 四组组合逐组保存，回显的分辨率与帧率都跟当次一致 |
+| 24 | 水印位置非法值被拦 | 下拉取到 top/bottom 之外的档位时提示「水印位置不合法」，回显仍是上次保存的配置 |
 
 ## 新增一条用例
 
@@ -259,6 +267,12 @@ cam.select_watermark_position("bottom")
 
 前端在保存时校验帧率范围，非法值直接 return，回显区保持原值。用例要断言两件事：
 提示里出现「15-60」，回显里不出现非法值——只断言提示会漏掉「非法值被写进配置」这类缺陷。
+
+**5. 水印位置只认 top / bottom**
+
+保存时校验位置取值，取到别的值提示「水印位置不合法」并中断保存，回显保持上一次保存的配置。
+下拉框本身只有两个合法选项，验证非法值要用 `CameraConfigPage.inject_invalid_position()`：
+通过 `page.evaluate` 临时插一个选项并选中，再点保存。
 
 ## 报告与日志
 

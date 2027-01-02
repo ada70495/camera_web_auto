@@ -29,3 +29,11 @@ camera:
   watermark_default:
     position: "bottom"
     position_text: "底部"
+  # 分辨率与帧率组合：每档分辨率各配一个合法帧率，逐组保存后比对回显
+  resolution_fps_matrix:
+    - { resolution: "720P", fps: 15 }
+    - { resolution: "1080P", fps: 30 }
+    - { resolution: "4K", fps: 60 }
+    - { resolution: "720P", fps: 60 }
+  # 水印位置非法值：下拉里不存在该档位
+  invalid_position: "left"

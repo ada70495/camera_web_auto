@@ -34,6 +34,20 @@ class CameraConfigPage(BasePage):
     def select_watermark_position(self, position: str):
         self.select_option(self.watermark_position, position)
 
+    def inject_invalid_position(self, position: str):
+        """往下拉框临时插一个不在合法档位内的选项并选中，用于校验非法入参"""
+        self.page.evaluate(
+            """(value) => {
+                const select = document.querySelector('[name=watermark_position]');
+                const option = document.createElement('option');
+                option.value = value;
+                option.text = value;
+                select.appendChild(option);
+                select.value = value;
+            }""",
+            position,
+        )
+
     def is_position_disabled(self) -> bool:
         return self.page.locator(self.watermark_position).is_disabled()
 

@@ -310,3 +310,41 @@ class TestCameraWeb:
         assert f"{DATA['high']['fps']}fps" in preview, "未保存的帧率改动不应回显"
         assert DATA["position"]["top_text"] in preview, "未保存的位置改动不应回显"
         assert DATA["position"]["bottom_text"] not in preview, "回显不应出现未保存的底部文案"
+
+    @allure.story("分辨率与帧率组合保存")
+    def test_camera_resolution_fps_matrix(self, page):
+        """四组分辨率与帧率组合逐组保存，回显的分辨率与帧率都跟着当次保存走"""
+        cam = CameraConfigPage(page)
+        cam.enter_camera_page()
+
+        for combo in DATA["resolution_fps_matrix"]:
+            cam.set_camera_param(combo["resolution"], combo["fps"])
+            cam.save_config()
+            preview = cam.current_preview()
+
+            assert "配置保存成功" in cam.tip_text(), f"{combo['resolution']} / {combo['fps']}fps 应保存成功"
+            assert preview.split(" / ")[0] == combo["resolution"], (
+                f"回显分辨率应为 {combo['resolution']}"
+            )
+            assert preview.split(" / ")[1] == f"{combo['fps']}fps", (
+                f"回显帧率应为 {combo['fps']}fps"
+            )
+
+    @allure.story("水印位置非法值被拦")
+    def test_camera_invalid_watermark_position(self, page):
+        """位置下拉取到 top/bottom 之外的档位时保存被拦，提示位置不合法，回显仍是上次保存的配置"""
+        cam = CameraConfigPage(page)
+        cam.enter_camera_page()
+
+        cam.set_camera_param(DATA["high"]["resolution"], DATA["high"]["fps"])
+        cam.save_config()
+        saved = cam.current_preview()
+
+        cam.toggle_watermark()
+        cam.inject_invalid_position(DATA["invalid_position"])
+        cam.save_config()
+
+        assert "水印位置不合法" in cam.tip_text(), "非法位置应提示水印位置不合法"
+        preview = cam.current_preview()
+        assert preview == saved, "回显应保持上一次保存的配置"
+        assert "水印开启" not in preview, "非法位置不应让水印生效"

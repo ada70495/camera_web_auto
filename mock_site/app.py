@@ -158,6 +158,10 @@ function saveCamera() {
     return;
   }
   const pos = document.querySelector('[name=watermark_position]').value;
+  if (on && pos !== 'top' && pos !== 'bottom') {
+    showTip('水印位置不合法', true);
+    return;
+  }
   const posText = pos === 'top' ? '顶部' : '底部';
   document.getElementById('previewText').textContent =
     res + ' / ' + fps + 'fps / 水印' + (on ? '开启(' + posText + ')' : '关闭');
